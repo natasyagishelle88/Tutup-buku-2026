@@ -86,6 +86,7 @@ function vHome() {
     '<div style="font-size:12px;color:#D9CFE6">10 poin = 1 kupon · kartu selesai = +1 kupon · momen khusus = +1 kupon per hari · voucher GoPay Rp100.000 diundi</div></div></div>' +
     '<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:20px;font-weight:600">Buka kartumu</h2><span class="small muted" style="font-weight:700">' + sc.sections_done.length + ' / 8 selesai</span></div>' +
     '<div class="grid3">' + cards + '</div>' +
+    '<button class="btn opt" data-act="mine" style="text-align:center;font-weight:800">Lihat semua jawabanku yang tersimpan</button>' +
     '<h2 style="margin:6px 0 0;font-size:20px;font-weight:600">Kamu Hewan Apa?</h2>' +
     '<button class="btn sp-card dark" data-act="test" style="box-shadow:0 5px 0 #0B0820;flex-direction:row;align-items:center;gap:14px">' +
     (an ? '<img src="' + CARD[an.main].img + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover">' : '<span style="width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#7A5A12,#FFE89A,#B8860B);flex-shrink:0"></span>') +
@@ -112,7 +113,8 @@ function vSec() {
     '<div style="position:relative"><div class="pill" id="pill">' + S.st.score.points + ' poin</div><div id="floatSlot"></div></div></div>' +
     '<div class="bar" style="background:#EDE0CF"><i style="width:' + Math.round((S.qi + 1) / s.q.length * 100) + '%;background:#1F7A6E"></i></div>' +
     '<div class="qcard"><div style="display:flex;justify-content:space-between"><span class="small" style="font-weight:800;color:#1F7A6E">PERTANYAAN ' + (S.qi + 1) + ' DARI ' + s.q.length + '</span><span class="small" style="font-weight:800;color:#8F3015">+' + pts(q) + ' poin</span></div>' +
-    '<div class="qtext">' + esc(q[0]) + '</div>' + input + (s.note ? '<div class="note">' + esc(s.note) + '</div>' : '') + '</div>' +
+    '<div class="qtext">' + esc(q[0]) + '</div>' + input +
+    ((S.st.answers[key] || '').trim() ? '<span class="small" style="font-weight:800;color:#1F7A6E">✓ Tersimpan. Ubah jawabannya kalau mau, lalu tekan Lanjut.</span>' : '') + (s.note ? '<div class="note">' + esc(s.note) + '</div>' : '') + '</div>' +
     '<div style="flex:1"></div><button class="btn primary" data-act="next">' + (last ? 'Selesai' : 'Lanjut') + '</button>' +
     '<button class="btn small muted" data-act="skip" style="background:none;text-decoration:underline">Lewati dulu</button></div>';
 }
@@ -138,6 +140,7 @@ function nextQ(skip) {
   S.busy = true;
   var p = skip ? Promise.resolve(0) : saveCur();
   p.then(function (delta) {
+    if (S.fromMine) { S.fromMine = false; go('mine'); toast('Tersimpan'); if (!wasDone && done(S.sec)) celebrate(); return; }
     if (last) {
       if (!wasDone && done(S.sec)) { go('home'); celebrate(); }
       else { go('home'); if (!done(S.sec)) toast('Tersimpan. Masih ada pertanyaan yang belum lengkap di bagian ini.'); }
@@ -247,6 +250,37 @@ function sendFeedback(e) {
     .then(function () { toast('Terima kasih, feedback-mu tersimpan!'); }).catch(function (e) { toast(e.message); });
 }
 
+/* ---------- Jawabanku ---------- */
+function vMine() {
+  var st = S.st, out = SECS.map(function (s, si) {
+    var rows = s.q.map(function (q, qi) {
+      var v = (st.answers['m' + si + '-' + qi] || '').trim(), ok = valid(q, v);
+      return '<button class="btn" data-act="edit" data-s="' + si + '" data-q="' + qi + '" style="text-align:left;width:100%;background:none;padding:10px 0;border-bottom:1px dashed #EDE0CF;display:flex;gap:10px;align-items:flex-start">' +
+        '<span style="flex:1"><span class="small muted" style="display:block;font-weight:700">' + esc(q[0]) + '</span>' +
+        '<span style="display:block;font-size:15px;line-height:1.45;margin-top:2px;color:' + (v ? '#2A1F3D' : '#B3A99A') + '">' + (v ? esc(v) : 'Belum diisi') + '</span>' +
+        (v && !ok ? '<span class="small" style="color:#8F3015;font-weight:700">Tambah sedikit lagi biar poinnya dihitung (min. 30 karakter)</span>' : '') + '</span>' +
+        '<span class="small" style="color:#C94A28;font-weight:800;white-space:nowrap">Ubah</span></button>';
+    }).join('');
+    var locked = si > 1 && !unlocked();
+    return '<details class="qcard" style="padding:14px 16px"' + (si < 2 ? ' open' : '') + '><summary class="f" style="font-size:17px;font-weight:600;cursor:pointer">' + (si + 1) + '. ' + esc(s.t) + (done(si) ? ' ✓' : '') + '</summary>' +
+      (locked ? '<p class="small muted">Terbuka setelah Bagian 1 dan 2 lengkap.</p>' : rows) + '</details>';
+  }).join('');
+  var daily = ['refleksi', 'syukur'].map(function (k, i) {
+    var t = st.today[k]; if (!t) return '';
+    return '<details class="qcard" style="padding:14px 16px"><summary class="f" style="font-size:17px;font-weight:600">' + esc(SPECIAL[i].t) + ' hari ini ✓</summary>' +
+      Object.keys(t).map(function (q) { return '<div class="qa"><div>' + esc(q) + '</div><div>' + esc(t[q] || '-') + '</div></div>'; }).join('') + '</details>';
+  }).join('');
+  var an = st.animal;
+  return '<div class="scr"><div class="topbar"><button class="btn iconbtn" data-act="home" aria-label="Kembali">' + ICON.back + '</button><div class="f" style="font-size:20px;font-weight:700">Jawabanku</div></div>' +
+    '<p class="muted" style="margin:0;font-size:14px;line-height:1.5">Semua yang ada di sini sudah tersimpan. Ketuk pertanyaan mana saja untuk mengubah jawabannya.</p>' +
+    '<div class="qcard" style="padding:14px 16px;flex-direction:row;justify-content:space-around;text-align:center">' +
+    '<div><div class="f" style="font-size:26px;font-weight:700">' + st.score.points + '</div><div class="small muted" style="font-weight:700">poin</div></div>' +
+    '<div><div class="f" style="font-size:26px;font-weight:700">' + st.score.sections_done.length + '/8</div><div class="small muted" style="font-weight:700">bagian</div></div>' +
+    '<div><div class="f" style="font-size:26px;font-weight:700;color:#C94A28">' + st.score.kupon + '</div><div class="small muted" style="font-weight:700">kupon</div></div></div>' +
+    out + daily +
+    (an ? '<button class="btn qcard" data-act="lastResultHome" style="padding:14px 16px;flex-direction:row;align-items:center;gap:12px;text-align:left"><img src="' + CARD[an.main].img + '" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover"><span><span class="f" style="display:block;font-size:17px;font-weight:600">Kartu hewanku: ' + esc(A[an.main].n) + '</span><span class="small muted">Ketuk untuk lihat hasil lengkap</span></span></button>' : '') + '</div>';
+}
+
 /* ---------- Galeri kartu teman ---------- */
 function vGallery() {
   var g = S.gallery, back = '<div class="topbar"><button class="btn iconbtn" data-act="' + (g && g.pick != null ? 'gback' : 'home') + '" aria-label="Kembali" style="color:#FFF6EA">' + ICON.back + '</button><span class="small" style="font-weight:800;letter-spacing:2px;color:#F6D77A">KARTU TEMAN-TEMAN</span></div>';
@@ -276,7 +310,7 @@ function vGallery() {
 /* ---------- Render dan aksi ---------- */
 function render() {
   if (S.view === 'login' || !S.st) { $app.innerHTML = vLogin(); document.getElementById('loginForm').onsubmit = doLogin; return; }
-  $app.innerHTML = S.view === 'home' ? vHome() : S.view === 'sec' ? vSec() : S.view === 'daily' ? vDaily() : S.view === 'gallery' ? vGallery() : vTest();
+  $app.innerHTML = S.view === 'home' ? vHome() : S.view === 'sec' ? vSec() : S.view === 'daily' ? vDaily() : S.view === 'gallery' ? vGallery() : S.view === 'mine' ? vMine() : vTest();
   var a = document.getElementById('ans'); if (a && a.tagName === 'TEXTAREA' && S.view === 'sec') { a.oninput = updCount; updCount(); }
   var f = document.getElementById('fbForm'); if (f) f.onsubmit = sendFeedback;
 }
@@ -289,6 +323,13 @@ $app.addEventListener('click', function (e) {
     S.gallery = { list: null, pick: null }; go('gallery');
     return rpc('animal_gallery', { p_token: S.token }).then(function (l) { S.gallery.list = l; render(); }).catch(function (e) { toast(e.message); });
   }
+  if (act === 'mine') return go('mine');
+  if (act === 'edit') {
+    var si = +b.dataset.s;
+    if (si > 1 && !unlocked()) return toast('Isi Bagian 1 dan 2 sampai lengkap dulu');
+    S.fromMine = true; return go('sec', { sec: si, qi: +b.dataset.q });
+  }
+  if (act === 'lastResultHome') { var an0 = S.st.animal; S.test = { step: 'res', mode: an0.mode, picks: an0.picks, result: animalResult(an0.picks, an0.mode === 'deep'), reveal: true, fb: -1 }; return go('test'); }
   if (act === 'gpick') { S.gallery.pick = +b.dataset.i; render(); return window.scrollTo(0, 0); }
   if (act === 'gback') { S.gallery.pick = null; return render(); }
   if (act === 'sec') {
@@ -299,7 +340,7 @@ $app.addEventListener('click', function (e) {
   }
   else if (act === 'back') {
     if (S.view === 'sec') { saveCur().catch(function () {}); }
-    if (S.qi > 0) { S.qi--; render(); } else go('home');
+    if (S.fromMine) { S.fromMine = false; go('mine'); } else if (S.qi > 0) { S.qi--; render(); } else go('home');
   }
   else if (act === 'next') nextQ(false);
   else if (act === 'skip') nextQ(true);
