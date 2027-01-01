@@ -77,7 +77,7 @@ textarea.input{height:160px;padding:12px 14px;line-height:1.5;resize:vertical}
 @keyframes pl{50%{transform:scale(1.12);opacity:.6}}
 @media (prefers-reduced-motion:reduce){.float,.modal,.rv,.idle,.sh,.pulse{animation:none}.card{transition:none}}
 /* Admin */
-.wide{max-width:1100px}
+#app.wide{max-width:1100px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #EDE0CF;vertical-align:top}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#6B5F7A}

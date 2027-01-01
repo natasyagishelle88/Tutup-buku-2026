@@ -44,14 +44,33 @@ function answerText(m) {
   }
   return out || '<p class="muted">Belum ada jawaban.</p>';
 }
+function ago(ts) {
+  var d = (Date.now() - new Date(ts).getTime()) / 60000;
+  if (d < 5) return 'Baru saja';
+  if (d < 60) return Math.round(d) + ' menit lalu';
+  if (d < 1440) return Math.round(d / 60) + ' jam lalu';
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(ts));
+}
+function status(m) {
+  if (m.score.sections_done.length === 8) return ['Selesai semua', '#E3F3EF', '#1F5E55'];
+  if (m.answered || m.animal || m.daily.length) return ['Sedang mengisi', '#FCEFC7', '#6E5A1E'];
+  return ['Baru daftar', '#FBE3D9', '#8F3015'];
+}
 function render() {
   var total = rows.reduce(function (a, m) { return a + m.score.kupon; }, 0);
+  var peers = rows.filter(function (m) { return !m.is_admin; });
+  var started = peers.filter(function (m) { return m.answered || m.animal || m.daily.length; }).length;
   var table = rows.map(function (m) {
-    return '<tr><td><b>' + esc(m.name) + '</b>' + (m.is_admin ? ' <span class="chip" style="background:#EDE0CF">admin</span>' : '') + '</td><td>' + m.score.points + '</td><td>' + m.score.sections_done.length + '/8</td><td>' + m.score.daily + '</td><td><b>' + m.score.kupon + '</b></td><td>' + (m.animal ? esc(A[m.animal.main].n) : '–') + '</td>' +
+    var st = status(m);
+    return '<tr><td><b>' + esc(m.name) + '</b>' + (m.is_admin ? ' <span class="chip" style="background:#EDE0CF">admin</span>' : '') + '<div class="small muted">Daftar ' + ago(m.created_at) + '</div></td>' +
+      '<td><span class="chip" style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></td><td>' + ago(m.last_seen) + '</td><td>' + m.score.points + '</td><td>' + m.score.sections_done.length + '/8</td><td>' + m.score.daily + '</td><td><b>' + m.score.kupon + '</b></td><td>' + (m.animal ? esc(A[m.animal.main].n) : '–') + '</td>' +
       '<td>' + (m.is_admin ? '' : '<button class="btn small" data-del="' + m.id + '" data-name="' + esc(m.name) + '" style="background:none;color:#8F3015;text-decoration:underline">Hapus</button>') + '</td></tr>';
   }).join('');
   $app.innerHTML = '<div class="scr"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><h1 style="margin:0">Admin Tutup Buku 2026</h1><button class="btn small muted" id="out" style="background:none;text-decoration:underline">Keluar</button></div>' +
-    '<div class="scroll"><table><thead><tr><th>Nama</th><th>Poin</th><th>Bagian</th><th>Momen khusus</th><th>Kupon</th><th>Hewan</th><th></th></tr></thead><tbody>' + table + '</tbody></table></div>' +
+    '<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">' +
+    [[peers.length, 'sudah daftar'], [started, 'sudah mulai mengisi'], [peers.length - started, 'baru daftar, belum mengisi']].map(function (x) { return '<div class="qcard" style="padding:16px"><div class="f" style="font-size:34px;font-weight:700">' + x[0] + '</div><div class="muted small" style="font-weight:700">' + x[1] + '</div></div>'; }).join('') + '</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:20px">Siapa saja yang sudah masuk</h2><button class="btn small" id="refresh" style="background:none;text-decoration:underline;font-weight:800">Muat ulang</button></div>' +
+    '<div class="scroll"><table><thead><tr><th>Nama</th><th>Status</th><th>Terakhir aktif</th><th>Poin</th><th>Bagian</th><th>Momen khusus</th><th>Kupon</th><th>Hewan</th><th></th></tr></thead><tbody>' + table + '</tbody></table></div>' +
     '<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">' +
     '<form id="add" class="qcard"><h2 style="margin:0;font-size:20px">Tambah anggota atau reset PIN</h2><div class="field"><label for="an">Nama (dipakai untuk login)</label><input id="an" class="input" required></div>' +
     '<div class="field"><label for="ac">PIN baru</label><div style="display:flex;gap:8px"><input id="ac" class="input" inputmode="numeric" required><button class="btn opt" type="button" id="gen" style="width:auto">Acak</button></div></div>' +
@@ -63,6 +82,7 @@ function render() {
     '<button class="btn gold" id="draw"' + (total ? '' : ' disabled') + '>Undi sekarang</button></div></div>' +
     '<h2 style="margin:10px 0 0;font-size:20px">Jawaban per anggota</h2>' +
     rows.map(function (m) { return '<details><summary>' + esc(m.name) + ' · ' + m.score.kupon + ' kupon</summary>' + answerText(m) + '</details>'; }).join('') + '</div>';
+  document.getElementById('refresh').onclick = load;
   document.getElementById('out').onclick = function () { setToken(null); token = null; renderLogin(); };
   document.getElementById('gen').onclick = function () { var c = ''; var a = new Uint32Array(6); crypto.getRandomValues(a); a.forEach(function (x) { c += x % 10; }); document.getElementById('ac').value = c; };
   document.getElementById('add').onsubmit = function (e) {
