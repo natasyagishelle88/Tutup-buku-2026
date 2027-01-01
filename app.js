@@ -86,6 +86,7 @@ function vSec() {
   if (q[1] === 's') input = '<input id="ans" class="input" aria-label="Jawaban" placeholder="Tulis di sini" value="' + esc(v) + '">';
   else if (q[1] === 'd') input = '<input id="ans" type="date" class="input" aria-label="Tanggal lahir" value="' + esc(v) + '"><span class="small muted">Usia dihitung otomatis.</span>';
   else if (q[1] === 'c') input = '<textarea id="ans" class="input" aria-label="Jawaban" placeholder="Ceritain sedikit dan kasih contoh ya">' + esc(v) + '</textarea><span id="cnt" class="small" style="font-weight:700"></span>';
+  else if (q[1] === 'm') { var sel = v ? v.split(', ') : []; input = '<div style="display:flex;flex-direction:column;gap:8px">' + q[2].map(function (o) { return '<button class="btn opt' + (sel.indexOf(o) >= 0 ? ' on' : '') + '" data-act="mopt" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div><span class="small muted">Ketuk lagi untuk membatalkan pilihan.</span>'; }
   else input = '<div style="display:flex;flex-direction:column;gap:8px">' + q[2].map(function (o) { return '<button class="btn opt' + (v === o ? ' on' : '') + '" data-act="opt" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
   var last = S.qi === s.q.length - 1;
   return '<div class="scr"><div class="topbar"><button class="btn iconbtn" data-act="back" aria-label="Kembali">' + ICON.back + '</button>' +
@@ -250,6 +251,12 @@ $app.addEventListener('click', function (e) {
   }
   else if (act === 'next') nextQ(false);
   else if (act === 'skip') nextQ(true);
+  else if (act === 'mopt') {
+    var k = 'm' + S.sec + '-' + S.qi, cur0 = k in S.draft ? S.draft[k] : (S.st.answers[k] || ''), q0 = curQ();
+    var sel = cur0 ? cur0.split(', ') : [], j = sel.indexOf(b.dataset.v);
+    if (j >= 0) sel.splice(j, 1); else sel.push(b.dataset.v);
+    S.draft[k] = q0[2].filter(function (o) { return sel.indexOf(o) >= 0; }).join(', '); render();
+  }
   else if (act === 'opt') { S.draft['m' + S.sec + '-' + S.qi] = b.dataset.v; render(); }
   else if (act === 'daily') {
     var kind = b.dataset.kind, s = SPECIAL[kind === 'refleksi' ? 0 : 1], h = jktHour();
