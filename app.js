@@ -1,5 +1,5 @@
 // Tutup Buku 2026: aplikasi anggota.
-var S = { token: getToken(), st: null, view: 'login', sec: 0, qi: 0, daily: null, draft: {}, busy: false, test: null };
+var S = { auth: 'masuk', token: getToken(), st: null, view: 'login', sec: 0, qi: 0, daily: null, draft: {}, busy: false, test: null };
 var $app = document.getElementById('app'), $layer = document.getElementById('layer');
 
 function jktHour() { return Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date())) % 24; }
@@ -23,16 +23,33 @@ function vLogin() {
     '<div><div class="f" style="font-size:22px;font-weight:700;color:#8E88B0"><s>2026</s> <span style="color:#C94A28">→ 2027</span></div>' +
     '<h1 style="margin:6px 0 8px;font-size:40px;line-height:1.05">Tutup Buku 2026</h1>' +
     '<p class="muted" style="margin:0;font-size:16px;line-height:1.5">Update tahun ini, kenalan lebih dekat, dan harapan buat 2027. Jawabanmu tersimpan otomatis, jadi bisa dicicil kapan aja sampai 15 Januari 2027.</p></div>' +
+    '<div style="display:flex;background:#EDE0CF;border-radius:16px;padding:4px;gap:4px">' +
+    ['masuk', 'daftar'].map(function (m) { var on = S.auth === m; return '<button class="btn" data-act="auth" data-m="' + m + '" style="flex:1;height:44px;border-radius:12px;font:800 15px Nunito,sans-serif;background:' + (on ? '#fff' : 'transparent') + ';box-shadow:' + (on ? '0 2px 0 #D8C8B3' : 'none') + '">' + (m === 'masuk' ? 'Masuk' : 'Daftar baru') + '</button>'; }).join('') + '</div>' +
+    (S.auth === 'daftar' ?
+    '<form id="loginForm" style="display:flex;flex-direction:column;gap:16px">' +
+    '<div class="field"><label for="nm">Nama kamu</label><input id="nm" class="input" autocomplete="name" placeholder="Nama panggilan + nama belakang" required><span class="small muted">Nama ini yang nanti dipakai untuk masuk.</span></div>' +
+    '<div class="field"><label for="iv">Kode masuk komsel</label><input id="iv" class="input" autocapitalize="characters" placeholder="Dari grup komsel" required></div>' +
+    '<div class="field"><label for="p1">Buat PIN (4–6 angka)</label><input id="p1" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></div>' +
+    '<div class="field"><label for="p2">Ulangi PIN</label><input id="p2" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required><span class="small muted">Ingat PIN-mu ya. Kalau lupa, hubungi Natasya.</span></div>' +
+    '<button class="btn primary" type="submit">Daftar dan mulai</button></form>'
+    :
     '<form id="loginForm" style="display:flex;flex-direction:column;gap:18px">' +
-    '<div class="field"><label for="nm">Nama kamu</label><input id="nm" class="input" autocomplete="username" placeholder="Nama sesuai daftar komsel" required></div>' +
-    '<div class="field"><label for="cd">Kode khusus</label><input id="cd" class="input" inputmode="numeric" autocomplete="current-password" placeholder="Kode dari Natasya" required>' +
-    '<span class="small muted">Kode dikirim lewat WhatsApp. Satu kode untuk satu orang, biar jawabanmu aman.</span></div>' +
-    '<button class="btn primary" type="submit">Masuk</button></form></div>';
+    '<div class="field"><label for="nm">Nama kamu</label><input id="nm" class="input" autocomplete="username" placeholder="Nama yang kamu pakai waktu daftar" required></div>' +
+    '<div class="field"><label for="cd">PIN</label><input id="cd" class="input" type="password" inputmode="numeric" autocomplete="current-password" required>' +
+    '<span class="small muted">Belum punya akun? Pilih Daftar baru di atas.</span></div>' +
+    '<button class="btn primary" type="submit">Masuk</button></form>') + '</div>';
 }
 function doLogin(e) {
   e.preventDefault(); if (S.busy) return;
+  var call;
+  if (S.auth === 'daftar') {
+    var p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value;
+    if (!/^[0-9]{4,6}$/.test(p1)) return toast('PIN harus 4 sampai 6 angka');
+    if (p1 !== p2) return toast('PIN yang diulang belum sama');
+    call = rpc('register', { p_name: document.getElementById('nm').value, p_invite: document.getElementById('iv').value, p_pin: p1 });
+  } else call = rpc('login', { p_name: document.getElementById('nm').value, p_code: document.getElementById('cd').value });
   S.busy = true;
-  rpc('login', { p_name: document.getElementById('nm').value, p_code: document.getElementById('cd').value })
+  call
     .then(function (r) { S.token = r.token; setToken(r.token); S.view = 'home'; return load(); })
     .catch(function (e) { toast(e.message); }).then(function () { S.busy = false; });
 }
@@ -239,6 +256,7 @@ $app.addEventListener('click', function (e) {
   var b = e.target.closest('[data-act],[data-card]'); if (!b) return;
   if (b.dataset.card) { S.test.reveal = false; render(); requestAnimationFrame(function () { S.test.reveal = true; render(); }); return; }
   var act = b.dataset.act, t = S.test;
+  if (act === 'auth') { S.auth = b.dataset.m; return render(); }
   if (act === 'sec') {
     var i = +b.dataset.i;
     if (i > 1 && !unlocked()) return toast('Isi Bagian 1 dan 2 sampai lengkap dulu, baru bagian lain terbuka');

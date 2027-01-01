@@ -53,9 +53,11 @@ function render() {
   $app.innerHTML = '<div class="scr"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><h1 style="margin:0">Admin Tutup Buku 2026</h1><button class="btn small muted" id="out" style="background:none;text-decoration:underline">Keluar</button></div>' +
     '<div class="scroll"><table><thead><tr><th>Nama</th><th>Poin</th><th>Bagian</th><th>Momen khusus</th><th>Kupon</th><th>Hewan</th><th></th></tr></thead><tbody>' + table + '</tbody></table></div>' +
     '<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">' +
-    '<form id="add" class="qcard"><h2 style="margin:0;font-size:20px">Tambah anggota</h2><div class="field"><label for="an">Nama (dipakai untuk login)</label><input id="an" class="input" required></div>' +
-    '<div class="field"><label for="ac">Kode khusus</label><div style="display:flex;gap:8px"><input id="ac" class="input" inputmode="numeric" required><button class="btn opt" type="button" id="gen" style="width:auto">Acak</button></div></div>' +
-    '<span class="small muted">Nama yang sama akan diganti kodenya. Kirim nama dan kode ini ke anggota lewat WhatsApp.</span><button class="btn primary" type="submit">Simpan anggota</button></form>' +
+    '<form id="add" class="qcard"><h2 style="margin:0;font-size:20px">Tambah anggota atau reset PIN</h2><div class="field"><label for="an">Nama (dipakai untuk login)</label><input id="an" class="input" required></div>' +
+    '<div class="field"><label for="ac">PIN baru</label><div style="display:flex;gap:8px"><input id="ac" class="input" inputmode="numeric" required><button class="btn opt" type="button" id="gen" style="width:auto">Acak</button></div></div>' +
+    '<span class="small muted">Anggota biasanya daftar sendiri. Pakai ini kalau ada yang lupa PIN: ketik namanya persis, isi PIN baru, lalu kirim lewat WhatsApp.</span><button class="btn primary" type="submit">Simpan anggota</button></form>' +
+    '<form id="inv" class="qcard"><h2 style="margin:0;font-size:20px">Kode masuk komsel</h2><p class="muted" style="margin:0">Kode yang dibagikan ke grup untuk daftar. Ganti kalau kodenya tersebar ke luar komsel.</p>' +
+    '<div class="field"><label for="ic">Kode baru</label><input id="ic" class="input" autocapitalize="characters" required></div><button class="btn primary" type="submit">Ganti kode masuk</button></form>' +
     '<div class="qcard"><h2 style="margin:0;font-size:20px">Undian voucher</h2><p class="muted" style="margin:0">Total ' + total + ' kupon. Peluang tiap orang sebanding dengan jumlah kuponnya.</p>' +
     (winner ? '<div class="f" style="font-size:28px;font-weight:700;color:#C94A28">' + esc(winner) + '</div>' : '') +
     '<button class="btn gold" id="draw"' + (total ? '' : ' disabled') + '>Undi sekarang</button></div></div>' +
@@ -65,7 +67,11 @@ function render() {
   document.getElementById('gen').onclick = function () { var c = ''; var a = new Uint32Array(6); crypto.getRandomValues(a); a.forEach(function (x) { c += x % 10; }); document.getElementById('ac').value = c; };
   document.getElementById('add').onsubmit = function (e) {
     e.preventDefault(); var n = document.getElementById('an').value, c = document.getElementById('ac').value;
-    rpc('admin_add_member', { p_token: token, p_name: n, p_code: c }).then(function () { toast('Tersimpan: ' + n + ' · kode ' + c); return load(); }).catch(function (e) { toast(e.message); });
+    rpc('admin_add_member', { p_token: token, p_name: n, p_code: c }).then(function () { toast('Tersimpan: ' + n + ' · PIN ' + c); return load(); }).catch(function (e) { toast(e.message); });
+  };
+  document.getElementById('inv').onsubmit = function (e) {
+    e.preventDefault(); var c = document.getElementById('ic').value.trim().toUpperCase();
+    rpc('admin_set_invite', { p_token: token, p_invite: c }).then(function () { toast('Kode masuk sekarang: ' + c); document.getElementById('ic').value = ''; }).catch(function (e) { toast(e.message); });
   };
   document.getElementById('draw').onclick = function () {
     var pool = []; rows.forEach(function (m) { for (var i = 0; i < m.score.kupon; i++) pool.push(m.name); });

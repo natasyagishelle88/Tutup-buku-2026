@@ -243,3 +243,7 @@ insert into questions(qkey,section,kind,pts) values
 ('m6-2',6,'c',5),
 ('m7-0',7,'c',5),
 ('m7-1',7,'c',5);
+-- Pendaftaran mandiri: satu kode masuk komsel (disimpan ter-hash di settings), anggota membuat PIN sendiri.
+create table if not exists public.settings (key text primary key, value text not null);
+alter table public.settings enable row level security;
+-- Fungsi register(p_name, p_invite, p_pin) dan admin_set_invite(p_token, p_invite): lihat migrasi self_register_with_invite di Supabase.
