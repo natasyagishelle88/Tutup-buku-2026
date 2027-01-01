@@ -90,6 +90,7 @@ function vHome() {
     '<button class="btn sp-card dark" data-act="test" style="box-shadow:0 5px 0 #0B0820;flex-direction:row;align-items:center;gap:14px">' +
     (an ? '<img src="' + CARD[an.main].img + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover">' : '<span style="width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#7A5A12,#FFE89A,#B8860B);flex-shrink:0"></span>') +
     '<span style="display:flex;flex-direction:column;gap:4px"><span class="f" style="font-size:19px;font-weight:700">' + (an ? 'Kamu ' + esc(A[an.main].n) : 'Buka kartu hewanmu') + '</span><span style="font-size:13px;color:#D9CFE6">' + (an ? 'Lihat lagi hasilmu atau ulang tesnya' : 'Tes seru 8 atau 20 soal, lihat sisi kuat dan cara akrab sama kamu') + '</span></span></button>' +
+    '<button class="btn opt" data-act="gallery" style="text-align:center;font-weight:800">Lihat kartu hewan teman-teman</button>' +
     '<h2 style="margin:6px 0 0;font-size:20px;font-weight:600">Momen khusus</h2><div class="grid2">' + sp + '</div>' +
     '<button class="btn small muted" data-act="logout" style="background:none;margin-top:10px;text-decoration:underline">Keluar</button></div>';
 }
@@ -220,6 +221,7 @@ function vTest() {
     '<div class="box" style="background:#1F3A34"><b style="color:#9FE3CC">Kekuatan</b>' + esc(M.k) + '</div>' +
     '<div class="box" style="background:#3A2434"><b style="color:#FFB3C4">Pergumulan</b>' + esc(M.g) + '</div>' +
     '<div class="box" style="background:#3A3220"><b style="color:#F6D77A">Tips akrab sama dia</b>' + esc(M.t) + '</div>' +
+    '<button class="btn opt" data-act="gallery" style="text-align:center;font-weight:800">Lihat kartu hewan teman-teman</button>' +
     (deep ? '' : '<button class="btn gold" data-act="tstart" data-m="deep" style="height:auto;padding:14px;font-size:17px">Mau tahu jiwa keduamu? Coba Kenali Hewanmu</button>') +
     '<p style="margin:0;font-size:14px;line-height:1.55;color:#CFC6E6;text-align:center">Setiap hewan punya tempatnya sendiri, dan nggak ada yang lebih baik dari yang lain. Kamu dibuat unik, dan kami senang bisa kenal kamu lebih dekat.</p>' +
     '<form id="fbForm" style="background:#FFF6EA;color:#1B1530;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px">' +
@@ -245,18 +247,50 @@ function sendFeedback(e) {
     .then(function () { toast('Terima kasih, feedback-mu tersimpan!'); }).catch(function (e) { toast(e.message); });
 }
 
+/* ---------- Galeri kartu teman ---------- */
+function vGallery() {
+  var g = S.gallery, back = '<div class="topbar"><button class="btn iconbtn" data-act="' + (g && g.pick != null ? 'gback' : 'home') + '" aria-label="Kembali" style="color:#FFF6EA">' + ICON.back + '</button><span class="small" style="font-weight:800;letter-spacing:2px;color:#F6D77A">KARTU TEMAN-TEMAN</span></div>';
+  if (!g || !g.list) return '<div class="scr dark">' + back + '<p style="color:#D9CFE6">Memuat kartu…</p></div>';
+  if (g.pick != null) {
+    var f = g.list[g.pick], M = A[f.main];
+    return '<div class="scr dark">' + back + cardHtml(f.main, true) +
+      '<h2 style="margin:0;font-size:26px;text-align:center">' + esc(f.name) + (f.me ? ' (kamu)' : '') + '</h2>' +
+      '<p style="margin:-8px 0 0;text-align:center;color:#F6D77A;font-weight:800">' + esc(M.n) + (f.second ? ', dengan sedikit jiwa ' + esc(A[f.second].n) : '') + '</p>' +
+      '<div class="box" style="background:#1F3A34"><b style="color:#9FE3CC">Kekuatan</b>' + esc(M.k) + '</div>' +
+      '<div class="box" style="background:#3A3220"><b style="color:#F6D77A">Tips akrab sama dia</b>' + esc(M.t) + '</div>' +
+      (f.second ? '<div class="box" style="background:#2C2750"><b style="color:#CFC6E6">Tips akrab dari sisi ' + esc(A[f.second].n) + '-nya</b>' + esc(A[f.second].t) + '</div>' : '') + '</div>';
+  }
+  var tiles = g.list.map(function (f, i) {
+    var d = CARD[f.main];
+    return '<button class="btn" data-act="gpick" data-i="' + i + '" style="text-align:left;border-radius:18px;padding:6px;background:' + d.metal + ';box-shadow:0 0 18px ' + d.glow + '">' +
+      '<span style="display:block;border-radius:13px;overflow:hidden;background:' + d.bg + '"><img src="' + d.img + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">' +
+      '<span style="display:block;padding:8px 10px;color:#fff"><span class="f" style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(f.name) + (f.me ? ' (kamu)' : '') + '</span>' +
+      '<span style="font-size:12px;font-weight:800;color:' + d.ink + '">' + esc(A[f.main].n) + (f.second ? ' · jiwa ' + esc(A[f.second].n) : '') + '</span></span></span></button>';
+  }).join('');
+  return '<div class="scr dark">' + back +
+    '<h1 style="margin:0;font-size:30px">Kartu hewan teman-teman</h1><p style="margin:0;color:#D9CFE6;font-size:14px;line-height:1.5">Yang terlihat cuma nama dan hewannya. Jawaban tiap orang tetap pribadi.</p>' +
+    (g.list.length ? '<div class="grid2">' + tiles + '</div>' : '<p style="color:#D9CFE6">Belum ada yang buka kartu. Jadi yang pertama, yuk!</p>') +
+    '<button class="btn gold" data-act="test">' + (S.st.animal ? 'Ulang tes hewanku' : 'Buka kartu hewanku') + '</button></div>';
+}
+
 /* ---------- Render dan aksi ---------- */
 function render() {
   if (S.view === 'login' || !S.st) { $app.innerHTML = vLogin(); document.getElementById('loginForm').onsubmit = doLogin; return; }
-  $app.innerHTML = S.view === 'home' ? vHome() : S.view === 'sec' ? vSec() : S.view === 'daily' ? vDaily() : vTest();
+  $app.innerHTML = S.view === 'home' ? vHome() : S.view === 'sec' ? vSec() : S.view === 'daily' ? vDaily() : S.view === 'gallery' ? vGallery() : vTest();
   var a = document.getElementById('ans'); if (a && a.tagName === 'TEXTAREA' && S.view === 'sec') { a.oninput = updCount; updCount(); }
   var f = document.getElementById('fbForm'); if (f) f.onsubmit = sendFeedback;
 }
 $app.addEventListener('click', function (e) {
   var b = e.target.closest('[data-act],[data-card]'); if (!b) return;
-  if (b.dataset.card) { S.test.reveal = false; render(); requestAnimationFrame(function () { S.test.reveal = true; render(); }); return; }
+  if (b.dataset.card) { if (S.view !== 'test') return; S.test.reveal = false; render(); requestAnimationFrame(function () { S.test.reveal = true; render(); }); return; }
   var act = b.dataset.act, t = S.test;
   if (act === 'auth') { S.auth = b.dataset.m; return render(); }
+  if (act === 'gallery') {
+    S.gallery = { list: null, pick: null }; go('gallery');
+    return rpc('animal_gallery', { p_token: S.token }).then(function (l) { S.gallery.list = l; render(); }).catch(function (e) { toast(e.message); });
+  }
+  if (act === 'gpick') { S.gallery.pick = +b.dataset.i; render(); return window.scrollTo(0, 0); }
+  if (act === 'gback') { S.gallery.pick = null; return render(); }
   if (act === 'sec') {
     var i = +b.dataset.i;
     if (i > 1 && !unlocked()) return toast('Isi Bagian 1 dan 2 sampai lengkap dulu, baru bagian lain terbuka');
