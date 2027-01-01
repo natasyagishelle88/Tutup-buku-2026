@@ -21,6 +21,7 @@ function vLogin() {
   return '<div class="scr" style="padding-top:56px;gap:20px">' +
     '<div style="width:76px;height:76px;border-radius:24px;background:#C94A28;box-shadow:0 6px 0 #8F3015;display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFF6EA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></div>' +
     '<div><div class="f" style="font-size:22px;font-weight:700;color:#8E88B0"><s>2026</s> <span style="color:#C94A28">→ 2027</span></div>' +
+    '<div style="margin-top:4px;font-size:14px;font-weight:800;color:#C94A28">Tahun 44S, Tahun Penyelesaian Penciptaan Baru</div>' +
     '<h1 style="margin:6px 0 8px;font-size:40px;line-height:1.05">Tutup Buku 2026</h1>' +
     '<p class="muted" style="margin:0;font-size:16px;line-height:1.5">Update tahun ini, kenalan lebih dekat, dan harapan buat 2027. Jawabanmu tersimpan otomatis, jadi bisa dicicil kapan aja sampai 15 Januari 2027.</p></div>' +
     '<div style="display:flex;background:#EDE0CF;border-radius:16px;padding:4px;gap:4px">' +
@@ -79,6 +80,7 @@ function vHome() {
     '<div class="hero"><div style="position:absolute;right:22px;top:64px">' + ICON.star + '</div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:800;color:#D9CFE6">Hai, ' + esc(st.name.split(' ')[0]) + '!</span><span class="chip" style="background:#F08A6B;color:#1E1A3A">Tutup 15 Jan 2027</span></div>' +
     '<div class="years"><s>2026</s><span aria-hidden="true">→</span><span style="color:#F4B740">2027</span></div>' +
+    '<div style="margin-top:-4px;font-size:14px;font-weight:800;color:#F4B740;letter-spacing:.2px">Tahun 44S, Tahun Penyelesaian Penciptaan Baru</div>' +
     '<div><h1 style="margin:0;font-size:26px">Tutup Buku 2026</h1><p style="margin:4px 0 0;font-size:14px;line-height:1.45;color:#D9CFE6">Ceritain update kamu tahun ini, biar kita makin kenal, terus titipkan harapanmu buat 2027.</p></div>' +
     '<div class="scorebox"><div style="display:flex;justify-content:space-between;align-items:center"><div class="f" style="font-size:26px;font-weight:700">' + sc.points + '<span style="font-size:15px;color:#B9AECB"> / 100 poin</span></div>' +
     '<div class="f" style="background:#F4B740;color:#1E1A3A;border-radius:12px;padding:6px 10px;font-size:16px;font-weight:700">' + sc.kupon + ' kupon</div></div>' +
